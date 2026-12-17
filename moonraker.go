@@ -40,7 +40,7 @@ import (
 const Type connectorapi.TypeName = "moonraker"
 
 // Version is the release version reported by the driver descriptor and module.
-const Version extension.Version = "0.1.0"
+const Version extension.Version = "0.2.0"
 
 // defaultPort is where Moonraker listens by default.
 const defaultPort = "7125"
@@ -53,6 +53,10 @@ const (
 	// defaultTimeout bounds one call to the machine. The subscription is
 	// bounded by the read deadline.
 	defaultTimeout = 10 * time.Second
+
+	// motionTimeout is the minimum wait for homing and motion G-code scripts,
+	// which Moonraker answers only once Klipper finishes the move.
+	motionTimeout = 2 * time.Minute
 
 	// patchBacklog bounds how many state patches may wait for the host.
 	patchBacklog = 64
@@ -210,23 +214,36 @@ const (
 // min_temp and max_temp.
 func (d *Driver) Baseline() connectorapi.Set {
 	return connectorapi.Set{
-		VerbSendInfo:      {Flag: true},
-		VerbSendFileInfo:  {Flag: true},
-		VerbCreateFolder:  {Flag: true},
-		VerbDeleteFile:    {Flag: true},
-		VerbDeleteFolder:  {Flag: true},
-		VerbFileUpload:    {Flag: true},
-		VerbSendStateInfo: {Flag: true},
-		VerbStartPrint:    {Flag: true},
-		ArgStartPrintPath: {Flag: true, Kind: connectorapi.KindString, Required: true},
-		VerbPausePrint:    {Flag: true},
-		VerbResumePrint:   {Flag: true},
-		VerbStopPrint:     {Flag: true},
-		VerbNozzleTarget:  {Flag: true},
-		ArgNozzleTarget:   temperatureArgument(nozzleCeiling),
-		ArgNozzleTool:     toolArgumentValue(),
-		VerbBedTarget:     {Flag: true},
-		ArgBedTarget:      temperatureArgument(bedCeiling),
+		VerbSendInfo:        {Flag: true},
+		VerbSendFileInfo:    {Flag: true},
+		VerbCreateFolder:    {Flag: true},
+		VerbDeleteFile:      {Flag: true},
+		VerbDeleteFolder:    {Flag: true},
+		VerbFileUpload:      {Flag: true},
+		VerbSendStateInfo:   {Flag: true},
+		VerbStartPrint:      {Flag: true},
+		ArgStartPrintPath:   {Flag: true, Kind: connectorapi.KindString, Required: true},
+		VerbPausePrint:      {Flag: true},
+		VerbResumePrint:     {Flag: true},
+		VerbStopPrint:       {Flag: true},
+		VerbNozzleTarget:    {Flag: true},
+		ArgNozzleTarget:     temperatureArgument(nozzleCeiling),
+		ArgNozzleTool:       toolArgumentValue(),
+		VerbBedTarget:       {Flag: true},
+		ArgBedTarget:        temperatureArgument(bedCeiling),
+		VerbHome:            {Flag: true},
+		ArgHomeAxis:         {Flag: true, Kind: connectorapi.KindString, Supported: homeAxes},
+		VerbDisableSteppers: {Flag: true},
+		VerbMove:            {Flag: true},
+		ArgMoveFeedrate:     feedrateArgumentValue(),
+		ArgMoveX:            distanceArgumentValue(false),
+		ArgMoveY:            distanceArgumentValue(false),
+		VerbMoveZ:           {Flag: true},
+		ArgMoveZFeedrate:    feedrateArgumentValue(),
+		ArgMoveZDistance:    distanceArgumentValue(true),
+		VerbMoveE:           {Flag: true},
+		ArgMoveEFeedrate:    feedrateArgumentValue(),
+		ArgMoveELength:      distanceArgumentValue(true),
 	}
 }
 

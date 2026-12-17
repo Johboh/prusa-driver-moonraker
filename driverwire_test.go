@@ -180,4 +180,22 @@ func TestMoonrakerStorageUploadAndPrintOverDriverWire(t *testing.T) {
 
 	require.NoError(t, fm.DeleteFile(t.Context(), "gcodes/uploads/test.gcode"))
 	require.NoError(t, fm.DeleteFolder(t.Context(), "gcodes/uploads"))
+
+	for _, cmd := range []connectorapi.Command{
+		{Verb: moonraker.VerbHome, Args: map[string]string{"axis": "XY"}},
+		{Verb: moonraker.VerbMove, Args: map[string]string{"feedrate": "3000", "x": "10"}},
+		{Verb: moonraker.VerbMoveZ, Args: map[string]string{"feedrate": "600", "distance": "5"}},
+		{Verb: moonraker.VerbDisableSteppers},
+	} {
+		moveRes, moveErr := session.Do(t.Context(), cmd)
+		require.NoError(t, moveErr)
+		require.True(t, moveRes.OK)
+	}
+
+	require.Equal(t, []string{
+		"G28 X Y",
+		"G91\nG1 F3000 X10.000\nG90",
+		"G91\nG1 F600 Z5.000\nG90",
+		"M84",
+	}, machine.Scripts())
 }

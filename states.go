@@ -11,6 +11,8 @@ package moonraker
 // learn it. A heater target and a status read are accepted in every state.
 
 import (
+	"slices"
+
 	"github.com/prusa3d/prusa-connect/sdk/connectorapi"
 )
 
@@ -30,7 +32,9 @@ const (
 // externally from Mainsail, Fluidd, or the printer screen.
 func states() connectorapi.StateSet {
 	base := []connectorapi.Capability{VerbSendStateInfo, VerbNozzleTarget, VerbBedTarget}
-	idle := append([]connectorapi.Capability{VerbStartPrint}, base...)
+	motion := []connectorapi.Capability{VerbHome, VerbDisableSteppers, VerbMove, VerbMoveZ, VerbMoveE}
+	idle := slices.Concat([]connectorapi.Capability{VerbStartPrint}, motion, base)
+	errored := slices.Concat([]connectorapi.Capability{VerbStartPrint}, base)
 
 	return connectorapi.StateSet{
 		States: []connectorapi.DeviceState{
@@ -38,10 +42,10 @@ func states() connectorapi.StateSet {
 			{Name: statePrinting, DisplayName: "Printing", Accepts: append(
 				[]connectorapi.Capability{VerbPausePrint, VerbStopPrint}, base...)},
 			{Name: statePaused, DisplayName: "Paused", Accepts: append(
-				[]connectorapi.Capability{VerbResumePrint, VerbStopPrint}, base...)},
+				[]connectorapi.Capability{VerbResumePrint, VerbStopPrint, VerbMoveE}, base...)},
 			{Name: stateFinished, DisplayName: "Finished", Accepts: idle},
 			{Name: stateStopped, DisplayName: "Stopped", Accepts: idle},
-			{Name: stateError, DisplayName: "Error", Accepts: idle},
+			{Name: stateError, DisplayName: "Error", Accepts: errored},
 		},
 		Transitions: []connectorapi.Transition{
 			{From: stateIdle, To: statePrinting},

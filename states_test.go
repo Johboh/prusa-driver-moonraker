@@ -34,4 +34,13 @@ func TestTheDeclaredStatesAreSoundAndSendable(t *testing.T) {
 
 	require.False(t, set.Accepted("IDLE", moonraker.VerbPausePrint), "nothing is printing in IDLE")
 	require.True(t, set.Accepted("PAUSED", moonraker.VerbResumePrint))
+	require.True(t, set.Accepted("IDLE", moonraker.VerbMove))
+	require.True(t, set.Accepted("IDLE", moonraker.VerbMoveZ))
+	require.True(t, set.Accepted("IDLE", moonraker.VerbHome))
+	require.True(t, set.Accepted("IDLE", moonraker.VerbDisableSteppers))
+	require.True(t, set.Accepted("PAUSED", moonraker.VerbMoveE))
+	require.False(t, set.Accepted("PRINTING", moonraker.VerbMove))
+	require.False(t, set.Accepted("PRINTING", moonraker.VerbHome))
+	require.False(t, set.Accepted("PAUSED", moonraker.VerbMove))
+	require.False(t, set.Accepted("ERROR", moonraker.VerbMove))
 }

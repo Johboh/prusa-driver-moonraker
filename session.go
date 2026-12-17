@@ -321,7 +321,7 @@ func (s *Session) Do(ctx context.Context, cmd connectorapi.Command) (connectorap
 		return connectorapi.Result{}, err
 	}
 
-	result, refusal, err := s.call(ctx, method, params)
+	result, refusal, err := s.callWithTimeout(ctx, method, params, s.callTimeout(cmd.Verb))
 	if err != nil {
 		return connectorapi.Result{}, err
 	}
@@ -368,10 +368,30 @@ func (s *Session) callFor(cmd connectorapi.Command) (method string, params any, 
 	return methodGcodeScript, map[string]any{"script": script}, nil
 }
 
-// call sends one request and waits for the machine's answer. refusal is the
-// machine's own error, which is an answer and not a failure of this connection.
+// callTimeout returns how long one command waits for Moonraker's JSON-RPC
+// reply. Homing and motion G-code scripts block on Klipper until the move
+// finishes, so they need more than the default RPC timeout.
+func (s *Session) callTimeout(verb connectorapi.Capability) time.Duration {
+	switch verb {
+	case VerbHome, VerbMove, VerbMoveZ, VerbMoveE:
+		return max(s.timeout, motionTimeout)
+	default:
+		return s.timeout
+	}
+}
+
+// call sends one request with the session's default timeout.
 func (s *Session) call(
 	ctx context.Context, method string, params any,
+) (result json.RawMessage, refusal *rpcError, err error) {
+	return s.callWithTimeout(ctx, method, params, s.timeout)
+}
+
+// callWithTimeout sends one request and waits up to timeout for the machine's
+// answer. refusal is the machine's own error, which is an answer and not a
+// failure of this connection.
+func (s *Session) callWithTimeout(
+	ctx context.Context, method string, params any, timeout time.Duration,
 ) (result json.RawMessage, refusal *rpcError, err error) {
 	// Before the write and not only around the wait. A caller who has already
 	// given up must not move the machine, and a pause the caller cancelled is
@@ -390,7 +410,7 @@ func (s *Session) call(
 		return nil, nil, err
 	}
 
-	callCtx, cancel := context.WithTimeout(ctx, s.timeout)
+	callCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	select {

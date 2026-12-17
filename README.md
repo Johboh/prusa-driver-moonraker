@@ -5,7 +5,7 @@ Standalone Prusa Connect printer driver module (`kind: driver`, `sdk/driverwire`
 ## Features
 
 - WebSocket JSON-RPC telemetry, state, toolheads, temperatures, and build volume
-- Pause, resume, stop, nozzle/bed temperature targets, and `start_print` (`printer.print.start`)
+- Pause, resume, stop, nozzle/bed temperature targets, motion controls (`home`, `move`, `move_z`, `move_e`, `disable_steppers`), and `start_print` (`printer.print.start`)
 - `gcodes` storage listing, subfolder thumbnails, folder creation, file/folder deletion, and streaming uploads
 - Automatic reconnect on Klippy disconnect and `ERROR` reporting on Klipper shutdown/error
 
@@ -29,7 +29,7 @@ Mount `dist/moonraker` into your `prusa-connect` container (for example at `/opt
 1. Install via CLI:
    ```bash
    docker exec prusa_connect /prusa_connect module add \
-     github.com/johboh/prusa-driver-moonraker@0.1.0 \
+     github.com/johboh/prusa-driver-moonraker@0.2.0 \
      -config /config/config.yaml \
      -from /opt/modules/moonraker \
      -approve
